@@ -1,6 +1,6 @@
-#Expense Tracker Installment 6: The Tracker's End
+#Expense Tracker Installment 7: The Finished Tracker
 #Author: John Patrick B. Escandor
-#Every job will have its function
+#This tracker will remember and must never crash
 
 def print_banner():
     """Prints the banner of the expense tracker"""
@@ -17,7 +17,7 @@ def print_menu():
     print("3. Show Total Spent")
     print("4. Exit")
 
-    return input("Choose 1-4: ")
+    return input("Choose 1-4: ").strip()
 
 def calculate_tax(subtotal, tax_percent):
     """Calculates the tax based on the subtotal and tax percentage"""
@@ -34,11 +34,63 @@ def size_message(amount):
     else:
         return "\N{SPACE}Small expense."
 
+def ask_number(prompt):
+    """Keeps asking until the user enters a valid number"""
+    while True:
+        try:
+            number = float(input(prompt).strip())
+            return number
+        except ValueError:
+            print("\N{SPACE}Please enter a number, e.g. 4.50.")
+
+def load_expenses():
+    """Loads saved expenses from the CSV file"""
+    expenses = []
+
+    try:
+        file = open("expenses.csv", "r")
+
+        for line in file:
+            line = line.strip()
+
+            if line == "":
+                continue
+
+            item, amount, category = line.split(",", 2)
+
+            expense = {
+                "item": item.strip(),
+                "amount": float(amount),
+                "category": category.strip()
+            }
+
+            expenses.append(expense)
+
+        file.close()
+        print(f"Loaded {len(expenses)} saved expenses.")
+
+    except FileNotFoundError:
+        print("No saved expenses yet.")
+
+    return expenses
+
+def save_expenses(expenses):
+    """Saves all expenses to the CSV file"""
+    file = open("expenses.csv", "w")
+
+    for expense in expenses:
+        file.write(
+            f"{expense['item']},"
+            f"{expense['amount']:.2f},"
+            f"{expense['category']}\n"
+        )
+    file.close()
+
 def add_expense(expenses):
     """Stores the expense recorded in the expenses list"""
-    item = input("Item? ")
-    amount = float(input("Amount? "))
-    category = input("Category? ")
+    item = input("Item? ").strip().replace(",", "")
+    amount = ask_number("Amount? ")
+    category = input("Category? ").strip().lower()
 
     print(size_message(amount))
     expense = {
@@ -47,19 +99,19 @@ def add_expense(expenses):
         "category": category
     }
     expenses.append(expense)
+    save_expenses(expenses)
 
 def show_expenses(expenses):
     """Displays the recorded expenses"""
     if len(expenses) == 0:
         print("\N{SPACE}No expenses recorded.")
-    else:
-        print("\nRECORDED EXPENSES")
 
+    else:
         for index, expense in enumerate(expenses, start=1):
             print(
-                f"\N{SPACE}{index}. {expense['item']} - "
-                f"${expense['amount']:.2f} "
-                f"({expense['category']})"
+                f"\N{SPACE}{index}. {expense['item']}"
+                f" ({expense['category']}): "
+                f"\t${expense['amount']:.2f} "
             )
 
 def show_total(expenses, tax_percent, budget):
@@ -72,10 +124,10 @@ def show_total(expenses, tax_percent, budget):
     over_budget = total > budget
     left = budget - total
 
-    print(f"\N{SPACE}{'Expenses:':<16}{count}")
-    print(f"\N{SPACE}{'Subtotal:':<16}${subtotal:.2f}")
-    print(f"\N{SPACE}{f'Tax ({tax_percent:.1f}%):':<16}${tax:.2f}")
-    print(f"\N{SPACE}{'Grand total:':<16}${total:.2f}")
+    print(f"\N{SPACE}{'Expenses:':<14}{count}")
+    print(f"\N{SPACE}{'Subtotal:':<14}${subtotal:.2f}")
+    print(f"\N{SPACE}{f'Tax ({tax_percent:.1f}%):':<14}${tax:.2f}")
+    print(f"\N{SPACE}{'Grand total:':<14}${total:.2f}")
 
     if over_budget:
         print(f"\N{SPACE}Over budget by ${total - budget:.2f}!")
@@ -87,17 +139,18 @@ def show_total(expenses, tax_percent, budget):
 def print_footer():
     """Prints the footer of the expense tracker"""
     print("-" * 40)
-    print("Made by: John Patrick B. Escandor | Installment 6")
+    print("Made by: John Patrick B. Escandor | Installment 7")
     print("=" * 40)
 
 def main():
     """Main function to run the expense tracker"""
-    expenses = []
     print_banner()
 
-    name = input("What's your name? ")
-    tax_percent = float(input("Tax rate %? "))
-    budget = float(input("Your budget? "))
+    expenses = load_expenses()
+
+    name = input("What's your name? ").strip().title()
+    tax_percent = ask_number("Tax rate %? ")
+    budget = ask_number("Your budget? ")
 
     print(f"\nWelcome, {name}!")
 
@@ -119,6 +172,6 @@ def main():
             print_footer()
 
         else:
-            print("Please choose 1, 2, 3 or 4.")
+            print("\N{SPACE}Please choose 1, 2, 3 or 4.")
 
 main()
